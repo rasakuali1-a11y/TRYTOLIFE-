@@ -29,10 +29,10 @@
     #leaderboard .title { color: #00e5ff; font-weight: bold; margin-bottom: 4px; }
     #leaderboard .row { display: flex; justify-content: space-between; margin: 2px 0; }
     #top-controls {
-      position: fixed; top: 52px; left: 10px; display: flex; gap: 6px; z-index: 15;
+      position: fixed; top: 52px; left: 10px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 15;
     }
     .mini-btn {
-      background: rgba(15, 23, 42, 0.85); color: #fff; border: 1px solid #00e5ff;
+      background: rgba(15, 23, 42, 0.88); color: #fff; border: 1px solid #00e5ff;
       border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: bold;
     }
     #joystick-zone {
@@ -70,7 +70,7 @@
       display: flex; flex-direction: column; gap: 12px;
     }
     .card h2 { margin: 0; font-size: 20px; color: #00e5ff; }
-    .card input {
+    .card input, .card select {
       width: 100%; padding: 11px 12px; border-radius: 10px;
       border: 1px solid #334155; background: #0b0f1a; color: #fff; font-size: 14px;
     }
@@ -86,6 +86,12 @@
       <h2>RASAKU 3D ONLINE</h2>
       <input id="nick-input" type="text" maxlength="14" placeholder="Smitk (ex: Ali)" value="Ali" />
       <input id="room-input" type="text" maxlength="12" placeholder="Room (ex: MAIN)" value="MAIN" />
+      <select id="color-select">
+        <option value="#00e5ff">Cyan</option>
+        <option value="#ff2e63">Rose Neon</option>
+        <option value="#ffb703">Gold</option>
+        <option value="#22c55e">Green</option>
+      </select>
       <button id="join-btn">DKHUL L-ARENA</button>
     </div>
   </div>
@@ -99,6 +105,7 @@
 
   <div id="top-controls">
     <button class="mini-btn" id="cam-btn">CAM: FOLLOW</button>
+    <button class="mini-btn" id="reset-btn">RESET</button>
     <button class="mini-btn" id="lobby-btn">ROOM</button>
   </div>
 
@@ -118,18 +125,17 @@
       getDatabase, ref, set, onValue, onDisconnect
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // Bddel had l-config b dyalk mn Firebase Console
     const FIREBASE_CONFIG = {
-      apiKey: "YOUR_API_KEY",
+      apiKey: "AIzaSyC5hxTS9FD2d4Z0V2S4HOtsRuUw5YutoM0",
       authDomain: "trytolife.firebaseapp.com",
       databaseURL: "https://trytolife-default-rtdb.firebaseio.com",
       projectId: "trytolife",
-      storageBucket: "trytolife.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      storageBucket: "trytolife.firebasestorage.app",
+      messagingSenderId: "438697906267",
+      appId: "1:438697906267:web:cd5b7b0383c26987f2af7e",
+      measurementId: "G-S41GRC959X"
     };
 
-    const hasFirebase = !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
     let db = null;
     let myRef = null;
     let roomUnsub = null;
@@ -137,6 +143,7 @@
 
     let nick = "Ali";
     let room = "MAIN";
+    let playerColor = "#00e5ff";
     const playerId = "p_" + Math.random().toString(36).slice(2, 8);
     const remotePlayers = {};
     let latestRoomData = {};
@@ -166,7 +173,6 @@
     scene.add(floor);
     scene.add(new THREE.GridHelper(60, 30, 0x00e5ff, 0x223055));
 
-    // Name tag helper
     function makeNameSprite(text, color = "#00e5ff") {
       const canvas = document.createElement("canvas");
       canvas.width = 256; canvas.height = 64;
@@ -185,12 +191,10 @@
     }
 
     // Local Player
-    const player = new THREE.Mesh(
-      new THREE.BoxGeometry(1, 1.6, 1),
-      new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x004466 })
-    );
+    const playerMat = new THREE.MeshStandardMaterial({ color: playerColor, emissive: 0x112233 });
+    const player = new THREE.Mesh(new THREE.BoxGeometry(1, 1.6, 1), playerMat);
     player.position.set((Math.random() - 0.5) * 10, 0.8, (Math.random() - 0.5) * 10);
-    let myTag = makeNameSprite(nick, "#00e5ff");
+    let myTag = makeNameSprite(nick, playerColor);
     myTag.position.set(0, 1.45, 0);
     player.add(myTag);
     scene.add(player);
@@ -210,7 +214,7 @@
     // Controls & Game State
     let moveX = 0, moveZ = 0, velY = 0, onGround = true, score = 0;
     let dashTimer = 0, dashCooldown = 0;
-    let camMode = "follow"; // follow | high
+    let camMode = "follow";
 
     const scoreEl = document.getElementById("score");
     const onlineEl = document.getElementById("online-count");
@@ -250,12 +254,9 @@
     zone.addEventListener("touchend", resetJoy);
     zone.addEventListener("touchcancel", resetJoy);
 
-    function jump() {
-      if (onGround) { velY = 0.24; onGround = false; }
-    }
-    function dash() {
-      if (dashCooldown <= 0) { dashTimer = 10; dashCooldown = 45; }
-    }
+    function jump() { if (onGround) { velY = 0.24; onGround = false; } }
+    function dash() { if (dashCooldown <= 0) { dashTimer = 10; dashCooldown = 45; } }
+
     document.getElementById("jump-btn").addEventListener("touchstart", (e) => { e.preventDefault(); jump(); });
     document.getElementById("jump-btn").addEventListener("click", jump);
     document.getElementById("dash-btn").addEventListener("touchstart", (e) => { e.preventDefault(); dash(); });
@@ -264,6 +265,12 @@
     document.getElementById("cam-btn").addEventListener("click", (e) => {
       camMode = camMode === "follow" ? "high" : "follow";
       e.target.textContent = camMode === "follow" ? "CAM: FOLLOW" : "CAM: HIGH";
+    });
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      score = 0;
+      scoreEl.textContent = "0";
+      player.position.set(0, 0.8, 0);
+      renderLeaderboard();
     });
     document.getElementById("lobby-btn").addEventListener("click", () => {
       document.getElementById("lobby").style.display = "flex";
@@ -290,6 +297,14 @@
         .join("");
     }
 
+    function applyPlayerVisuals() {
+      playerMat.color.set(playerColor);
+      player.remove(myTag);
+      myTag = makeNameSprite(nick, playerColor);
+      myTag.position.set(0, 1.45, 0);
+      player.add(myTag);
+    }
+
     function connectRoom() {
       if (roomUnsub) { roomUnsub(); roomUnsub = null; }
       if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
@@ -301,18 +316,8 @@
       }
       latestRoomData = {};
 
-      player.remove(myTag);
-      myTag = makeNameSprite(nick, "#00e5ff");
-      myTag.position.set(0, 1.45, 0);
-      player.add(myTag);
+      applyPlayerVisuals();
       roomLabelEl.textContent = room;
-
-      if (!hasFirebase) {
-        statusBadge.textContent = "Solo (No Firebase)";
-        onlineEl.textContent = "1";
-        renderLeaderboard();
-        return;
-      }
 
       if (!db) {
         const app = initializeApp(FIREBASE_CONFIG);
@@ -338,11 +343,12 @@
         for (const [id, p] of Object.entries(data)) {
           if (id === playerId) continue;
           if (!remotePlayers[id]) {
+            const pColor = p.color || "#ffb703";
             const mesh = new THREE.Mesh(
               new THREE.BoxGeometry(1, 1.6, 1),
-              new THREE.MeshStandardMaterial({ color: 0xffb703, emissive: 0x442200 })
+              new THREE.MeshStandardMaterial({ color: pColor, emissive: 0x221100 })
             );
-            const tag = makeNameSprite(p.name || id, "#ffb703");
+            const tag = makeNameSprite(p.name || id, pColor);
             tag.position.set(0, 1.45, 0);
             mesh.add(tag);
             scene.add(mesh);
@@ -359,6 +365,7 @@
       syncTimer = setInterval(() => {
         set(myRef, {
           name: nick,
+          color: playerColor,
           x: Number(player.position.x.toFixed(2)),
           y: Number(player.position.y.toFixed(2)),
           z: Number(player.position.z.toFixed(2)),
@@ -373,13 +380,13 @@
     document.getElementById("join-btn").addEventListener("click", () => {
       nick = (document.getElementById("nick-input").value || "Ali").trim().slice(0, 14);
       room = (document.getElementById("room-input").value || "MAIN").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "MAIN";
+      playerColor = document.getElementById("color-select").value || "#00e5ff";
       document.getElementById("lobby").style.display = "none";
       connectRoom();
     });
 
     renderLeaderboard();
 
-    // Loop
     function animate() {
       requestAnimationFrame(animate);
 
