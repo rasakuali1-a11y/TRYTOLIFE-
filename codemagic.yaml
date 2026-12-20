@@ -1,0 +1,24 @@
+workflows:
+  android-capacitor-apk:
+    name: Rasaku 3D Online APK
+    max_build_duration: 20
+    environment:
+      node: 20
+      java: 17
+    scripts:
+      - name: Install Capacitor
+        script: npm install
+      - name: Add Android & sync web files
+        script: |
+          mkdir -p www
+          cp index.html manifest.json sw.js www/
+          npx cap init "Rasaku 3D Online" "com.rasaku.game3d" --web-dir=www
+          npx cap add android
+          npx cap sync android
+      - name: Build Debug APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+    artifacts:
+      - android/app/build/outputs/apk/debug/app-debug.apk
