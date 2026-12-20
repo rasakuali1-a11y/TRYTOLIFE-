@@ -10,93 +10,154 @@
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body, html {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #0b0f1a; font-family: sans-serif;
+      overflow: hidden; background: #0b0f1a; font-family: sans-serif; color: #fff;
     }
     #hud {
-      position: fixed; top: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      color: #fff; font-weight: bold; z-index: 10; pointer-events: none;
+      position: fixed; top: 10px; left: 10px; right: 10px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+      z-index: 10; pointer-events: none;
     }
     .badge {
-      background: rgba(0, 0, 0, 0.6); border: 1px solid #00e5ff;
-      padding: 6px 12px; border-radius: 20px; font-size: 13px; white-space: nowrap;
+      background: rgba(0, 0, 0, 0.65); border: 1px solid #00e5ff;
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: bold;
+    }
+    #leaderboard {
+      position: fixed; top: 52px; right: 10px; width: 165px;
+      background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px; padding: 8px 10px; font-size: 12px; z-index: 10; pointer-events: none;
+    }
+    #leaderboard .title { color: #00e5ff; font-weight: bold; margin-bottom: 4px; }
+    #leaderboard .row { display: flex; justify-content: space-between; margin: 2px 0; }
+    #top-controls {
+      position: fixed; top: 52px; left: 10px; display: flex; gap: 6px; z-index: 15;
+    }
+    .mini-btn {
+      background: rgba(15, 23, 42, 0.85); color: #fff; border: 1px solid #00e5ff;
+      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: bold;
     }
     #joystick-zone {
       position: fixed; bottom: 24px; left: 24px;
       width: 120px; height: 120px; border-radius: 50%;
       background: rgba(255, 255, 255, 0.08);
-      border: 2px solid rgba(0, 229, 55, 0.45);
-      border-color: rgba(0, 229, 255, 0.45);
+      border: 2px solid rgba(0, 229, 255, 0.45);
       z-index: 20; touch-action: none;
     }
     #joystick-knob {
       position: absolute; top: 35px; left: 35px;
       width: 50px; height: 50px; border-radius: 50%;
-      background: rgba(0, 229, 55, 0.8);
-      background: rgba(0, 229, 255, 0.8);
+      background: rgba(0, 229, 255, 0.82);
       box-shadow: 0 0 12px #00e5ff;
     }
+    .action-btn {
+      position: fixed; width: 78px; height: 78px; border-radius: 50%;
+      color: #fff; font-weight: bold; font-size: 13px; z-index: 20; touch-action: none;
+    }
     #jump-btn {
-      position: fixed; bottom: 38px; right: 28px;
-      width: 82px; height: 82px; border-radius: 50%;
-      border: 2px solid #ff2e63;
-      background: rgba(255, 46, 99, 0.35);
-      color: #fff; font-weight: bold; font-size: 15px;
-      z-index: 20; touch-action: none;
+      bottom: 36px; right: 24px;
+      border: 2px solid #ff2e63; background: rgba(255, 46, 99, 0.35);
+    }
+    #dash-btn {
+      bottom: 124px; right: 34px; width: 64px; height: 64px;
+      border: 2px solid #ffb703; background: rgba(255, 183, 3, 0.28);
+    }
+    #lobby {
+      position: fixed; inset: 0; background: rgba(7, 10, 18, 0.94);
+      display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px;
+    }
+    .card {
+      width: 100%; max-width: 360px; background: #111827;
+      border: 1px solid #00e5ff; border-radius: 16px; padding: 20px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .card h2 { margin: 0; font-size: 20px; color: #00e5ff; }
+    .card input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid #334155; background: #0b0f1a; color: #fff; font-size: 14px;
+    }
+    .card button {
+      padding: 12px; border-radius: 10px; border: none;
+      background: #00e5ff; color: #071018; font-weight: bold; font-size: 15px;
     }
   </style>
 </head>
 <body>
+  <div id="lobby">
+    <div class="card">
+      <h2>RASAKU 3D ONLINE</h2>
+      <input id="nick-input" type="text" maxlength="14" placeholder="Smitk (ex: Ali)" value="Ali" />
+      <input id="room-input" type="text" maxlength="12" placeholder="Room (ex: MAIN)" value="MAIN" />
+      <button id="join-btn">DKHUL L-ARENA</button>
+    </div>
+  </div>
+
   <div id="hud">
-    <div class="badge">RASAKU 3D</div>
+    <div class="badge" id="status-badge">Solo</div>
+    <div class="badge">Room: <span id="room-label">MAIN</span></div>
     <div class="badge">Online: <span id="online-count">1</span></div>
     <div class="badge">Score: <span id="score">0</span></div>
   </div>
 
+  <div id="top-controls">
+    <button class="mini-btn" id="cam-btn">CAM: FOLLOW</button>
+    <button class="mini-btn" id="lobby-btn">ROOM</button>
+  </div>
+
+  <div id="leaderboard">
+    <div class="title">TOP PLAYERS</div>
+    <div id="lb-rows"></div>
+  </div>
+
   <div id="joystick-zone"><div id="joystick-knob"></div></div>
-  <button id="jump-btn">JUMP</button>
+  <button class="action-btn" id="dash-btn">DASH</button>
+  <button class="action-btn" id="jump-btn">JUMP</button>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getDatabase, ref, set, onValue, onDisconnect, remove
+      getDatabase, ref, set, onValue, onDisconnect
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     // Bddel had l-config b dyalk mn Firebase Console
     const FIREBASE_CONFIG = {
       apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-      projectId: "YOUR_PROJECT",
-      storageBucket: "YOUR_PROJECT.appspot.com",
+      authDomain: "trytolife.firebaseapp.com",
+      databaseURL: "https://trytolife-default-rtdb.firebaseio.com",
+      projectId: "trytolife",
+      storageBucket: "trytolife.appspot.com",
       messagingSenderId: "YOUR_SENDER_ID",
       appId: "YOUR_APP_ID"
     };
 
     const hasFirebase = !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
     let db = null;
+    let myRef = null;
+    let roomUnsub = null;
+    let syncTimer = null;
+
+    let nick = "Ali";
+    let room = "MAIN";
     const playerId = "p_" + Math.random().toString(36).slice(2, 8);
     const remotePlayers = {};
+    let latestRoomData = {};
 
     // Scene & Camera
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b0f1a);
-    scene.fog = new THREE.Fog(0x0b0f1a, 15, 55);
+    scene.fog = new THREE.Fog(0x0b0f1a, 16, 60);
 
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 120);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     document.body.appendChild(renderer.domElement);
 
-    // Lights
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    // Lights & Arena
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
     const dirLight = new THREE.DirectionalLight(0x00e5ff, 1.2);
-    dirLight.position.set(10, 20, 10);
+    dirLight.position.set(12, 22, 12);
     scene.add(dirLight);
 
-    // Floor Grid
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(60, 60),
       new THREE.MeshStandardMaterial({ color: 0x151b2e })
@@ -105,15 +166,276 @@
     scene.add(floor);
     scene.add(new THREE.GridHelper(60, 30, 0x00e5ff, 0x223055));
 
+    // Name tag helper
+    function makeNameSprite(text, color = "#00e5ff") {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256; canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(0, 8, 256, 48);
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 128, 33);
+      const tex = new THREE.CanvasTexture(canvas);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sprite.scale.set(2.4, 0.6, 1);
+      return sprite;
+    }
+
     // Local Player
     const player = new THREE.Mesh(
       new THREE.BoxGeometry(1, 1.6, 1),
       new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x004466 })
     );
     player.position.set((Math.random() - 0.5) * 10, 0.8, (Math.random() - 0.5) * 10);
+    let myTag = makeNameSprite(nick, "#00e5ff");
+    myTag.position.set(0, 1.45, 0);
+    player.add(myTag);
     scene.add(player);
 
     // Targets
     const targets = [];
     const targetGeo = new THREE.OctahedronGeometry(0.5);
-    const targetMat = new THREE.MeshStandardMaterial({ color: 
+    const targetMat = new THREE.MeshStandardMaterial({ color: 0xff2e63, emissive: 0x550018 });
+    function spawnTarget() {
+      const m = new THREE.Mesh(targetGeo, targetMat);
+      m.position.set((Math.random() - 0.5) * 28, 1.0, (Math.random() - 0.5) * 28);
+      scene.add(m);
+      targets.push(m);
+    }
+    for (let i = 0; i < 6; i++) spawnTarget();
+
+    // Controls & Game State
+    let moveX = 0, moveZ = 0, velY = 0, onGround = true, score = 0;
+    let dashTimer = 0, dashCooldown = 0;
+    let camMode = "follow"; // follow | high
+
+    const scoreEl = document.getElementById("score");
+    const onlineEl = document.getElementById("online-count");
+    const roomLabelEl = document.getElementById("room-label");
+    const statusBadge = document.getElementById("status-badge");
+    const lbRowsEl = document.getElementById("lb-rows");
+
+    const zone = document.getElementById("joystick-zone");
+    const knob = document.getElementById("joystick-knob");
+    let touchId = null, startX = 0, startY = 0;
+
+    zone.addEventListener("touchstart", (e) => {
+      const t = e.changedTouches[0];
+      touchId = t.identifier;
+      const rect = zone.getBoundingClientRect();
+      startX = rect.left + rect.width / 2;
+      startY = rect.top + rect.height / 2;
+    });
+    zone.addEventListener("touchmove", (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === touchId) {
+          let dx = t.clientX - startX;
+          let dy = t.clientY - startY;
+          const dist = Math.hypot(dx, dy);
+          const max = 40;
+          if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
+          knob.style.transform = `translate(${dx}px, ${dy}px)`;
+          moveX = dx / max;
+          moveZ = dy / max;
+        }
+      }
+    });
+    const resetJoy = () => {
+      touchId = null; moveX = 0; moveZ = 0;
+      knob.style.transform = "translate(0px, 0px)";
+    };
+    zone.addEventListener("touchend", resetJoy);
+    zone.addEventListener("touchcancel", resetJoy);
+
+    function jump() {
+      if (onGround) { velY = 0.24; onGround = false; }
+    }
+    function dash() {
+      if (dashCooldown <= 0) { dashTimer = 10; dashCooldown = 45; }
+    }
+    document.getElementById("jump-btn").addEventListener("touchstart", (e) => { e.preventDefault(); jump(); });
+    document.getElementById("jump-btn").addEventListener("click", jump);
+    document.getElementById("dash-btn").addEventListener("touchstart", (e) => { e.preventDefault(); dash(); });
+    document.getElementById("dash-btn").addEventListener("click", dash);
+
+    document.getElementById("cam-btn").addEventListener("click", (e) => {
+      camMode = camMode === "follow" ? "high" : "follow";
+      e.target.textContent = camMode === "follow" ? "CAM: FOLLOW" : "CAM: HIGH";
+    });
+    document.getElementById("lobby-btn").addEventListener("click", () => {
+      document.getElementById("lobby").style.display = "flex";
+    });
+
+    const keys = {};
+    window.addEventListener("keydown", (e) => {
+      keys[e.code] = true;
+      if (e.code === "Space") jump();
+      if (e.code === "ShiftLeft") dash();
+    });
+    window.addEventListener("keyup", (e) => keys[e.code] = false);
+
+    function renderLeaderboard() {
+      const list = [
+        { id: playerId, name: nick, score },
+        ...Object.entries(latestRoomData)
+          .filter(([id]) => id !== playerId)
+          .map(([id, p]) => ({ id, name: p.name || id, score: p.score || 0 }))
+      ].sort((a, b) => b.score - a.score).slice(0, 3);
+
+      lbRowsEl.innerHTML = list
+        .map((p, idx) => `<div class="row"><span>${idx + 1}. ${p.name}</span><span>${p.score}</span></div>`)
+        .join("");
+    }
+
+    function connectRoom() {
+      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+      if (myRef) { onDisconnect(myRef).cancel().catch(() => {}); }
+
+      for (const id of Object.keys(remotePlayers)) {
+        scene.remove(remotePlayers[id].mesh);
+        delete remotePlayers[id];
+      }
+      latestRoomData = {};
+
+      player.remove(myTag);
+      myTag = makeNameSprite(nick, "#00e5ff");
+      myTag.position.set(0, 1.45, 0);
+      player.add(myTag);
+      roomLabelEl.textContent = room;
+
+      if (!hasFirebase) {
+        statusBadge.textContent = "Solo (No Firebase)";
+        onlineEl.textContent = "1";
+        renderLeaderboard();
+        return;
+      }
+
+      if (!db) {
+        const app = initializeApp(FIREBASE_CONFIG);
+        db = getDatabase(app);
+      }
+
+      const roomRef = ref(db, `rooms/${room}/players`);
+      myRef = ref(db, `rooms/${room}/players/${playerId}`);
+      onDisconnect(myRef).remove();
+
+      statusBadge.textContent = "Firebase OK";
+      roomUnsub = onValue(roomRef, (snap) => {
+        const data = snap.val() || {};
+        latestRoomData = data;
+        onlineEl.textContent = Math.max(1, Object.keys(data).length);
+
+        for (const id of Object.keys(remotePlayers)) {
+          if (!data[id]) {
+            scene.remove(remotePlayers[id].mesh);
+            delete remotePlayers[id];
+          }
+        }
+        for (const [id, p] of Object.entries(data)) {
+          if (id === playerId) continue;
+          if (!remotePlayers[id]) {
+            const mesh = new THREE.Mesh(
+              new THREE.BoxGeometry(1, 1.6, 1),
+              new THREE.MeshStandardMaterial({ color: 0xffb703, emissive: 0x442200 })
+            );
+            const tag = makeNameSprite(p.name || id, "#ffb703");
+            tag.position.set(0, 1.45, 0);
+            mesh.add(tag);
+            scene.add(mesh);
+            remotePlayers[id] = { mesh, name: p.name || id };
+          }
+          remotePlayers[id].mesh.position.lerp(
+            new THREE.Vector3(p.x || 0, p.y || 0.8, p.z || 0),
+            0.5
+          );
+        }
+        renderLeaderboard();
+      });
+
+      syncTimer = setInterval(() => {
+        set(myRef, {
+          name: nick,
+          x: Number(player.position.x.toFixed(2)),
+          y: Number(player.position.y.toFixed(2)),
+          z: Number(player.position.z.toFixed(2)),
+          score,
+          ts: Date.now()
+        }).catch(() => {
+          statusBadge.textContent = "Sync Error";
+        });
+      }, 120);
+    }
+
+    document.getElementById("join-btn").addEventListener("click", () => {
+      nick = (document.getElementById("nick-input").value || "Ali").trim().slice(0, 14);
+      room = (document.getElementById("room-input").value || "MAIN").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "MAIN";
+      document.getElementById("lobby").style.display = "none";
+      connectRoom();
+    });
+
+    renderLeaderboard();
+
+    // Loop
+    function animate() {
+      requestAnimationFrame(animate);
+
+      let ix = moveX, iz = moveZ;
+      if (keys["KeyA"] || keys["ArrowLeft"]) ix -= 1;
+      if (keys["KeyD"] || keys["ArrowRight"]) ix += 1;
+      if (keys["KeyW"] || keys["ArrowUp"]) iz -= 1;
+      if (keys["KeyS"] || keys["ArrowDown"]) iz += 1;
+
+      if (dashCooldown > 0) dashCooldown--;
+      let speed = 0.18;
+      if (dashTimer > 0) { speed = 0.42; dashTimer--; }
+
+      player.position.x = Math.max(-28, Math.min(28, player.position.x + ix * speed));
+      player.position.z = Math.max(-28, Math.min(28, player.position.z + iz * speed));
+
+      velY -= 0.014;
+      player.position.y += velY;
+      if (player.position.y <= 0.8) {
+        player.position.y = 0.8;
+        velY = 0;
+        onGround = true;
+      }
+
+      for (let i = targets.length - 1; i >= 0; i--) {
+        const t = targets[i];
+        t.rotation.y += 0.04;
+        if (player.position.distanceTo(t.position) < 1.3) {
+          scene.remove(t);
+          targets.splice(i, 1);
+          score++;
+          scoreEl.textContent = score;
+          renderLeaderboard();
+          spawnTarget();
+        }
+      }
+
+      const camTarget = camMode === "follow"
+        ? new THREE.Vector3(player.position.x, player.position.y + 6.5, player.position.z + 9.5)
+        : new THREE.Vector3(player.position.x, player.position.y + 18, player.position.z + 6);
+      camera.position.lerp(camTarget, 0.1);
+      camera.lookAt(player.position.x, player.position.y, player.position.z);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
