@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rasaku 3D Online</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b0f1a" />
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0b0f1a; font-family: sans-serif;
+    }
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      color: #fff; font-weight: bold; z-index: 10; pointer-events: none;
+    }
+    .badge {
+      background: rgba(0, 0, 0, 0.6); border: 1px solid #00e5ff;
+      padding: 6px 12px; border-radius: 20px; font-size: 13px; white-space: nowrap;
+    }
+    #joystick-zone {
+      position: fixed; bottom: 24px; left: 24px;
+      width: 120px; height: 120px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(0, 229, 55, 0.45);
+      border-color: rgba(0, 229, 255, 0.45);
+      z-index: 20; touch-action: none;
+    }
+    #joystick-knob {
+      position: absolute; top: 35px; left: 35px;
+      width: 50px; height: 50px; border-radius: 50%;
+      background: rgba(0, 229, 55, 0.8);
+      background: rgba(0, 229, 255, 0.8);
+      box-shadow: 0 0 12px #00e5ff;
+    }
+    #jump-btn {
+      position: fixed; bottom: 38px; right: 28px;
+      width: 82px; height: 82px; border-radius: 50%;
+      border: 2px solid #ff2e63;
+      background: rgba(255, 46, 99, 0.35);
+      color: #fff; font-weight: bold; font-size: 15px;
+      z-index: 20; touch-action: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="badge">RASAKU 3D</div>
+    <div class="badge">Online: <span id="online-count">1</span></div>
+    <div class="badge">Score: <span id="score">0</span></div>
+  </div>
+
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+  <button id="jump-btn">JUMP</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, onValue, onDisconnect, remove
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // Bddel had l-config b dyalk mn Firebase Console
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const hasFirebase = !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
+    let db = null;
+    const playerId = "p_" + Math.random().toString(36).slice(2, 8);
+    const remotePlayers = {};
+
+    // Scene & Camera
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f1a);
+    scene.fog = new THREE.Fog(0x0b0f1a, 15, 55);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const dirLight = new THREE.DirectionalLight(0x00e5ff, 1.2);
+    dirLight.position.set(10, 20, 10);
+    scene.add(dirLight);
+
+    // Floor Grid
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 60),
+      new THREE.MeshStandardMaterial({ color: 0x151b2e })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+    scene.add(new THREE.GridHelper(60, 30, 0x00e5ff, 0x223055));
+
+    // Local Player
+    const player = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1.6, 1),
+      new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x004466 })
+    );
+    player.position.set((Math.random() - 0.5) * 10, 0.8, (Math.random() - 0.5) * 10);
+    scene.add(player);
+
+    // Targets
+    const targets = [];
+    const targetGeo = new THREE.OctahedronGeometry(0.5);
+    const targetMat = new THREE.MeshStandardMaterial({ color: 
