@@ -5,78 +5,104 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Rasaku 3D Online</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0b0f1a" />
+  <meta name="theme-color" content="#2d5a27" />
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body, html {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #0b0f1a; font-family: sans-serif; color: #fff;
+      overflow: hidden; background: #87ceeb; font-family: sans-serif; color: #fff;
     }
     #hud {
-      position: fixed; top: 10px; left: 10px; right: 10px;
+      position: fixed; top: 8px; left: 8px; right: 8px;
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
       z-index: 10; pointer-events: none;
     }
     .badge {
-      background: rgba(0, 0, 0, 0.65); border: 1px solid #00e5ff;
-      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: bold;
+      background: rgba(15, 23, 20, 0.72); border: 1px solid rgba(163, 230, 53, 0.7);
+      padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: bold;
+      backdrop-filter: blur(4px);
+    }
+    #tasks-panel {
+      position: fixed; top: 46px; left: 8px; width: 195px;
+      background: rgba(15, 23, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px; padding: 8px 10px; font-size: 11px; z-index: 10; pointer-events: none;
+    }
+    #tasks-panel .title { color: #fde047; font-weight: bold; margin-bottom: 4px; font-size: 11px; }
+    .task-item { display: flex; justify-content: space-between; margin: 3px 0; opacity: 0.95; }
+    .task-done { color: #4ade80; text-decoration: line-through; opacity: 0.8; }
+
+    #right-panel {
+      position: fixed; top: 46px; right: 8px; display: flex; flex-direction: column; gap: 6px;
+      align-items: flex-end; z-index: 10; pointer-events: none;
+    }
+    #minimap {
+      width: 96px; height: 96px; border-radius: 12px;
+      background: rgba(15, 23, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.35);
     }
     #leaderboard {
-      position: fixed; top: 52px; right: 10px; width: 165px;
-      background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 12px; padding: 8px 10px; font-size: 12px; z-index: 10; pointer-events: none;
+      width: 150px; background: rgba(15, 23, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px; padding: 6px 8px; font-size: 11px;
     }
-    #leaderboard .title { color: #00e5ff; font-weight: bold; margin-bottom: 4px; }
+    #leaderboard .title { color: #7dd3fc; font-weight: bold; margin-bottom: 3px; }
     #leaderboard .row { display: flex; justify-content: space-between; margin: 2px 0; }
+
     #top-controls {
-      position: fixed; top: 52px; left: 10px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 15;
+      position: fixed; bottom: 155px; left: 12px; display: flex; gap: 5px; z-index: 15;
     }
     .mini-btn {
-      background: rgba(15, 23, 42, 0.88); color: #fff; border: 1px solid #00e5ff;
-      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: bold;
+      background: rgba(15, 23, 20, 0.8); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: bold;
+    }
+    #toast {
+      position: fixed; top: 46%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 20, 0.88); border: 1px solid #fde047; color: #fde047;
+      padding: 10px 16px; border-radius: 12px; font-weight: bold; font-size: 13px;
+      display: none; z-index: 30; pointer-events: none; text-align: center;
     }
     #joystick-zone {
-      position: fixed; bottom: 24px; left: 24px;
-      width: 120px; height: 120px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 2px solid rgba(0, 229, 255, 0.45);
+      position: fixed; bottom: 20px; left: 20px;
+      width: 116px; height: 116px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.45);
       z-index: 20; touch-action: none;
     }
     #joystick-knob {
-      position: absolute; top: 35px; left: 35px;
-      width: 50px; height: 50px; border-radius: 50%;
-      background: rgba(0, 229, 255, 0.82);
-      box-shadow: 0 0 12px #00e5ff;
+      position: absolute; top: 34px; left: 34px;
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(163, 230, 53, 0.85);
+      box-shadow: 0 0 10px rgba(0,0,0,0.35);
     }
     .action-btn {
-      position: fixed; width: 78px; height: 78px; border-radius: 50%;
-      color: #fff; font-weight: bold; font-size: 13px; z-index: 20; touch-action: none;
+      position: fixed; border-radius: 50%; color: #fff; font-weight: bold; font-size: 12px;
+      z-index: 20; touch-action: none; backdrop-filter: blur(3px);
     }
     #jump-btn {
-      bottom: 36px; right: 24px;
-      border: 2px solid #ff2e63; background: rgba(255, 46, 99, 0.35);
+      bottom: 28px; right: 20px; width: 78px; height: 78px;
+      border: 2px solid #7dd3fc; background: rgba(14, 165, 233, 0.42);
     }
     #dash-btn {
-      bottom: 124px; right: 34px; width: 64px; height: 64px;
-      border: 2px solid #ffb703; background: rgba(255, 183, 3, 0.28);
+      bottom: 114px; right: 30px; width: 60px; height: 60px;
+      border: 2px solid #fde047; background: rgba(234, 179, 8, 0.38);
     }
     #lobby {
-      position: fixed; inset: 0; background: rgba(7, 10, 18, 0.94);
+      position: fixed; inset: 0;
+      background: linear-gradient(180deg, rgba(16, 40, 24, 0.96), rgba(9, 18, 12, 0.98));
       display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px;
     }
     .card {
-      width: 100%; max-width: 360px; background: #111827;
-      border: 1px solid #00e5ff; border-radius: 16px; padding: 20px;
-      display: flex; flex-direction: column; gap: 12px;
+      width: 100%; max-width: 350px; background: rgba(20, 32, 24, 0.95);
+      border: 1px solid #a3e635; border-radius: 16px; padding: 20px;
+      display: flex; flex-direction: column; gap: 11px;
     }
-    .card h2 { margin: 0; font-size: 20px; color: #00e5ff; }
+    .card h2 { margin: 0; font-size: 20px; color: #a3e635; }
     .card input, .card select {
-      width: 100%; padding: 11px 12px; border-radius: 10px;
-      border: 1px solid #334155; background: #0b0f1a; color: #fff; font-size: 14px;
+      width: 100%; padding: 11px; border-radius: 10px;
+      border: 1px solid #3f6212; background: #0f1a12; color: #fff; font-size: 14px;
     }
     .card button {
       padding: 12px; border-radius: 10px; border: none;
-      background: #00e5ff; color: #071018; font-weight: bold; font-size: 15px;
+      background: #a3e635; color: #0b160d; font-weight: bold; font-size: 15px;
     }
   </style>
 </head>
@@ -87,33 +113,44 @@
       <input id="nick-input" type="text" maxlength="14" placeholder="Smitk (ex: Ali)" value="Ali" />
       <input id="room-input" type="text" maxlength="12" placeholder="Room (ex: MAIN)" value="MAIN" />
       <select id="color-select">
-        <option value="#00e5ff">Cyan</option>
-        <option value="#ff2e63">Rose Neon</option>
-        <option value="#ffb703">Gold</option>
-        <option value="#22c55e">Green</option>
+        <option value="#2563eb">Jacket Blue</option>
+        <option value="#dc2626">Jacket Red</option>
+        <option value="#d97706">Jacket Gold</option>
+        <option value="#16a34a">Jacket Green</option>
       </select>
-      <button id="join-btn">DKHUL L-ARENA</button>
+      <button id="join-btn">DKHUL L-GHABA</button>
     </div>
   </div>
 
   <div id="hud">
-    <div class="badge" id="status-badge">Solo</div>
+    <div class="badge" id="status-badge">Connecting...</div>
     <div class="badge">Room: <span id="room-label">MAIN</span></div>
     <div class="badge">Online: <span id="online-count">1</span></div>
     <div class="badge">Score: <span id="score">0</span></div>
   </div>
 
+  <div id="tasks-panel">
+    <div class="title">TASKS</div>
+    <div class="task-item" id="t-relic"><span>Relics</span><span id="t-relic-val">0/5</span></div>
+    <div class="task-item" id="t-npc"><span>Visit Merchant</span><span id="t-npc-val">0/1</span></div>
+    <div class="task-item" id="t-deer"><span>Spot a Deer</span><span id="t-deer-val">0/1</span></div>
+  </div>
+
+  <div id="right-panel">
+    <canvas id="minimap" width="96" height="96"></canvas>
+    <div id="leaderboard">
+      <div class="title">TOP PLAYERS</div>
+      <div id="lb-rows"></div>
+    </div>
+  </div>
+
   <div id="top-controls">
-    <button class="mini-btn" id="cam-btn">CAM: FOLLOW</button>
+    <button class="mini-btn" id="cam-btn">CAM</button>
     <button class="mini-btn" id="reset-btn">RESET</button>
     <button class="mini-btn" id="lobby-btn">ROOM</button>
   </div>
 
-  <div id="leaderboard">
-    <div class="title">TOP PLAYERS</div>
-    <div id="lb-rows"></div>
-  </div>
-
+  <div id="toast"></div>
   <div id="joystick-zone"><div id="joystick-knob"></div></div>
   <button class="action-btn" id="dash-btn">DASH</button>
   <button class="action-btn" id="jump-btn">JUMP</button>
@@ -136,92 +173,268 @@
       measurementId: "G-S41GRC959X"
     };
 
-    let db = null;
-    let myRef = null;
-    let roomUnsub = null;
-    let syncTimer = null;
-
-    let nick = "Ali";
-    let room = "MAIN";
-    let playerColor = "#00e5ff";
+    let db = null, myRef = null, roomUnsub = null, syncTimer = null;
+    let nick = "Ali", room = "MAIN", playerColor = "#2563eb";
     const playerId = "p_" + Math.random().toString(36).slice(2, 8);
     const remotePlayers = {};
     let latestRoomData = {};
 
-    // Scene & Camera
+    // Scene & Lighting (Realistic Daylight)
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0f1a);
-    scene.fog = new THREE.Fog(0x0b0f1a, 16, 60);
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.Fog(0xbfdcf0, 26, 85);
 
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 120);
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 140);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
-    // Lights & Arena
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-    const dirLight = new THREE.DirectionalLight(0x00e5ff, 1.2);
-    dirLight.position.set(12, 22, 12);
-    scene.add(dirLight);
+    scene.add(new THREE.HemisphereLight(0xdff4ff, 0x3b6e22, 0.9));
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.35);
+    sun.position.set(28, 42, 22);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    scene.add(sun);
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(60, 60),
-      new THREE.MeshStandardMaterial({ color: 0x151b2e })
+    // Grass Terrain & Dirt Path
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 110),
+      new THREE.MeshStandardMaterial({ color: 0x4b7f32, roughness: 0.95 })
     );
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
-    scene.add(new THREE.GridHelper(60, 30, 0x00e5ff, 0x223055));
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
 
-    function makeNameSprite(text, color = "#00e5ff") {
+    const path = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 70),
+      new THREE.MeshStandardMaterial({ color: 0x8d6e4c, roughness: 1 })
+    );
+    path.rotation.x = -Math.PI / 2;
+    path.position.y = 0.02;
+    path.receiveShadow = true;
+    scene.add(path);
+
+    // Name Tag Sprite
+    function makeNameSprite(text, color = "#ffffff") {
       const canvas = document.createElement("canvas");
       canvas.width = 256; canvas.height = 64;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "rgba(0,0,0,0.65)";
-      ctx.fillRect(0, 8, 256, 48);
-      ctx.font = "bold 28px sans-serif";
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(10, 8, 236, 46);
+      ctx.font = "bold 26px sans-serif";
       ctx.fillStyle = color;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(text, 128, 33);
+      ctx.fillText(text, 128, 32);
       const tex = new THREE.CanvasTexture(canvas);
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-      sprite.scale.set(2.4, 0.6, 1);
+      sprite.scale.set(2.3, 0.58, 1);
       return sprite;
     }
 
+    // Character Builder (Human-like)
+    function createCharacter(shirtColor = "#2563eb", hasPack = true) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.9, 0.42),
+        new THREE.MeshStandardMaterial({ color: shirtColor })
+      );
+      body.position.y = 1.15; body.castShadow = true;
+      g.add(body);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf1c27d })
+      );
+      head.position.y = 1.85; head.castShadow = true;
+      g.add(head);
+
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.72, 0.28), legMat);
+      legL.position.set(-0.18, 0.36, 0); legL.castShadow = true;
+      const legR = legL.clone();
+      legR.position.x = 0.18;
+      g.add(legL, legR);
+
+      if (hasPack) {
+        const pack = new THREE.Mesh(
+          new THREE.BoxGeometry(0.48, 0.58, 0.25),
+          new THREE.MeshStandardMaterial({ color: 0x78350f })
+        );
+        pack.position.set(0, 1.18, -0.32); pack.castShadow = true;
+        g.add(pack);
+      }
+      g.userData.legL = legL;
+      g.userData.legR = legR;
+      return g;
+    }
+
+    // Trees & Rocks & Ruins
+    function addTree(x, z, pine = false) {
+      const t = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.36, 2.4, 7),
+        new THREE.MeshStandardMaterial({ color: 0x5c3a21 })
+      );
+      trunk.position.y = 1.2; trunk.castShadow = true;
+      t.add(trunk);
+
+      if (pine) {
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 7), new THREE.MeshStandardMaterial({ color: 0x1e5631 }));
+        c1.position.y = 3.2; c1.castShadow = true;
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.6, 7), new THREE.MeshStandardMaterial({ color: 0x2d6a4f }));
+        c2.position.y = 4.6; c2.castShadow = true;
+        t.add(c1, c2);
+      } else {
+        const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65), new THREE.MeshStandardMaterial({ color: 0x3b8c3b }));
+        leaves.position.y = 3.2; leaves.castShadow = true;
+        t.add(leaves);
+      }
+      t.position.set(x, 0, z);
+      scene.add(t);
+    }
+
+    const treeCoords = [
+      [-12,-10,true],[-18,-18,false],[-22,5,true],[-14,14,false],[12,-14,true],[19,-8,false],
+      [21,10,true],[15,18,false],[-8,-24,false],[8,-26,true],[-26,-6,true],[26,-20,false],
+      [-28,18,false],[28,22,true],[-6,24,true],[10,25,false],[-19,24,false],[24,2,true]
+    ];
+    treeCoords.forEach(([x,z,p]) => addTree(x, z, p));
+
+    // Stone Ruins
+    const ruinMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
+    [[10, 4, 4, 2.2, 0.8], [12.5, 4, 0.8, 3.1, 4.5], [10, 8, 3.6, 1.5, 0.8]].forEach(([x,z,w,h,d]) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ruinMat);
+      b.position.set(x, h / 2, z); b.castShadow = true; b.receiveShadow = true;
+      scene.add(b);
+    });
+
+    // Rocks & Flowers
+    for (let i = 0; i < 14; i++) {
+      const r = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.45 + Math.random() * 0.5),
+        new THREE.MeshStandardMaterial({ color: 0x78716c })
+      );
+      r.position.set((Math.random() - 0.5) * 48, 0.25, (Math.random() - 0.5) * 48);
+      r.castShadow = true;
+      scene.add(r);
+    }
+    const flowerColors = [0xfef08a, 0xf9a8d4, 0xffffff];
+    for (let i = 0; i < 24; i++) {
+      const f = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 6, 6),
+        new THREE.MeshStandardMaterial({ color: flowerColors[i % 3] })
+      );
+      f.position.set((Math.random() - 0.5) * 44, 0.14, (Math.random() - 0.5) * 44);
+      scene.add(f);
+    }
+
+    // NPCs
+    const npcMerchant = createCharacter("#d97706", true);
+    npcMerchant.position.set(8, 0, 2);
+    const mTag = makeNameSprite("MERCHANT", "#fde047");
+    mTag.position.y = 2.4; npcMerchant.add(mTag);
+    scene.add(npcMerchant);
+
+    const npcGuard = createCharacter("#374151", false);
+    npcGuard.position.set(-7, 0, -6);
+    const gTag = makeNameSprite("GUARD", "#e2e8f0");
+    gTag.position.y = 2.4; npcGuard.add(gTag);
+    scene.add(npcGuard);
+
+    // Wildlife: Deer
+    function createDeer(x, z) {
+      const d = new THREE.Group();
+      const fur = new THREE.MeshStandardMaterial({ color: 0x8b5a2b });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 1.35), fur);
+      body.position.y = 0.85; body.castShadow = true;
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.65, 0.28), fur);
+      neck.position.set(0, 1.25, 0.55); neck.castShadow = true;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.5), fur);
+      head.position.set(0, 1.55, 0.72); head.castShadow = true;
+      d.add(body, neck, head);
+      d.position.set(x, 0, z);
+      d.userData = { angle: Math.random() * Math.PI * 2, timer: 0 };
+      scene.add(d);
+      return d;
+    }
+    const deers = [createDeer(-10, 6), createDeer(-13, 9), createDeer(14, -12)];
+
+    // Wildlife: Birds
+    const birds = [];
+    for (let i = 0; i < 6; i++) {
+      const b = new THREE.Mesh(
+        new THREE.ConeGeometry(0.22, 0.7, 3),
+        new THREE.MeshStandardMaterial({ color: 0x1f2937 })
+      );
+      b.rotation.x = Math.PI / 2;
+      b.position.set((Math.random() - 0.5) * 30, 9 + Math.random() * 6, (Math.random() - 0.5) * 30);
+      b.userData = { r: 8 + Math.random() * 14, a: Math.random() * 6.28, s: 0.008 + Math.random() * 0.008 };
+      scene.add(b);
+      birds.push(b);
+    }
+
+    // Relics (Collectibles for Task 1)
+    const relics = [];
+    function spawnRelic() {
+      const m = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.45),
+        new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0x713f12 })
+      );
+      m.position.set((Math.random() - 0.5) * 34, 1.0, (Math.random() - 0.5) * 34);
+      m.castShadow = true;
+      scene.add(m);
+      relics.push(m);
+    }
+    for (let i = 0; i < 6; i++) spawnRelic();
+
     // Local Player
-    const playerMat = new THREE.MeshStandardMaterial({ color: playerColor, emissive: 0x112233 });
-    const player = new THREE.Mesh(new THREE.BoxGeometry(1, 1.6, 1), playerMat);
-    player.position.set((Math.random() - 0.5) * 10, 0.8, (Math.random() - 0.5) * 10);
-    let myTag = makeNameSprite(nick, playerColor);
-    myTag.position.set(0, 1.45, 0);
+    const player = createCharacter(playerColor, true);
+    player.position.set(0, 0, 8);
+    let myTag = makeNameSprite(nick, "#7dd3fc");
+    myTag.position.y = 2.45;
     player.add(myTag);
     scene.add(player);
 
-    // Targets
-    const targets = [];
-    const targetGeo = new THREE.OctahedronGeometry(0.5);
-    const targetMat = new THREE.MeshStandardMaterial({ color: 0xff2e63, emissive: 0x550018 });
-    function spawnTarget() {
-      const m = new THREE.Mesh(targetGeo, targetMat);
-      m.position.set((Math.random() - 0.5) * 28, 1.0, (Math.random() - 0.5) * 28);
-      scene.add(m);
-      targets.push(m);
-    }
-    for (let i = 0; i < 6; i++) spawnTarget();
-
-    // Controls & Game State
+    // State & Tasks
     let moveX = 0, moveZ = 0, velY = 0, onGround = true, score = 0;
-    let dashTimer = 0, dashCooldown = 0;
-    let camMode = "follow";
+    let dashTimer = 0, dashCooldown = 0, camMode = "follow", walkCycle = 0;
+    const tasks = { relics: 0, merchant: false, deer: false, bonusGiven: false };
 
     const scoreEl = document.getElementById("score");
     const onlineEl = document.getElementById("online-count");
     const roomLabelEl = document.getElementById("room-label");
     const statusBadge = document.getElementById("status-badge");
     const lbRowsEl = document.getElementById("lb-rows");
+    const toastEl = document.getElementById("toast");
+    const miniCtx = document.getElementById("minimap").getContext("2d");
 
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      setTimeout(() => { toastEl.style.display = "none"; }, 2200);
+    }
+
+    function updateTasksUI() {
+      document.getElementById("t-relic-val").textContent = `${Math.min(5, tasks.relics)}/5`;
+      document.getElementById("t-npc-val").textContent = tasks.merchant ? "1/1" : "0/1";
+      document.getElementById("t-deer-val").textContent = tasks.deer ? "1/1" : "0/1";
+      document.getElementById("t-relic").classList.toggle("task-done", tasks.relics >= 5);
+      document.getElementById("t-npc").classList.toggle("task-done", tasks.merchant);
+      document.getElementById("t-deer").classList.toggle("task-done", tasks.deer);
+
+      if (tasks.relics >= 5 && tasks.merchant && tasks.deer && !tasks.bonusGiven) {
+        tasks.bonusGiven = true;
+        score += 120;
+        scoreEl.textContent = score;
+        showToast("ALL TASKS COMPLETE! +120 BONUS");
+      }
+    }
+
+    // Touch Joystick & Buttons
     const zone = document.getElementById("joystick-zone");
     const knob = document.getElementById("joystick-knob");
     let touchId = null, startX = 0, startY = 0;
@@ -236,213 +449,37 @@
     zone.addEventListener("touchmove", (e) => {
       for (const t of e.changedTouches) {
         if (t.identifier === touchId) {
-          let dx = t.clientX - startX;
-          let dy = t.clientY - startY;
-          const dist = Math.hypot(dx, dy);
-          const max = 40;
+          let dx = t.clientX - startX, dy = t.clientY - startY;
+          const dist = Math.hypot(dx, dy), max = 38;
           if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
           knob.style.transform = `translate(${dx}px, ${dy}px)`;
-          moveX = dx / max;
-          moveZ = dy / max;
+          moveX = dx / max; moveZ = dy / max;
         }
       }
     });
-    const resetJoy = () => {
-      touchId = null; moveX = 0; moveZ = 0;
-      knob.style.transform = "translate(0px, 0px)";
-    };
+    const resetJoy = () => { touchId = null; moveX = 0; moveZ = 0; knob.style.transform = "translate(0px,0px)"; };
     zone.addEventListener("touchend", resetJoy);
     zone.addEventListener("touchcancel", resetJoy);
 
-    function jump() { if (onGround) { velY = 0.24; onGround = false; } }
+    function jump() { if (onGround) { velY = 0.25; onGround = false; } }
     function dash() { if (dashCooldown <= 0) { dashTimer = 10; dashCooldown = 45; } }
-
     document.getElementById("jump-btn").addEventListener("touchstart", (e) => { e.preventDefault(); jump(); });
     document.getElementById("jump-btn").addEventListener("click", jump);
     document.getElementById("dash-btn").addEventListener("touchstart", (e) => { e.preventDefault(); dash(); });
     document.getElementById("dash-btn").addEventListener("click", dash);
 
-    document.getElementById("cam-btn").addEventListener("click", (e) => {
+    document.getElementById("cam-btn").addEventListener("click", () => {
       camMode = camMode === "follow" ? "high" : "follow";
-      e.target.textContent = camMode === "follow" ? "CAM: FOLLOW" : "CAM: HIGH";
     });
     document.getElementById("reset-btn").addEventListener("click", () => {
-      score = 0;
-      scoreEl.textContent = "0";
-      player.position.set(0, 0.8, 0);
+      score = 0; scoreEl.textContent = "0";
+      tasks.relics = 0; tasks.merchant = false; tasks.deer = false; tasks.bonusGiven = false;
+      player.position.set(0, 0, 8);
+      updateTasksUI();
       renderLeaderboard();
     });
     document.getElementById("lobby-btn").addEventListener("click", () => {
       document.getElementById("lobby").style.display = "flex";
     });
 
-    const keys = {};
-    window.addEventListener("keydown", (e) => {
-      keys[e.code] = true;
-      if (e.code === "Space") jump();
-      if (e.code === "ShiftLeft") dash();
-    });
-    window.addEventListener("keyup", (e) => keys[e.code] = false);
-
-    function renderLeaderboard() {
-      const list = [
-        { id: playerId, name: nick, score },
-        ...Object.entries(latestRoomData)
-          .filter(([id]) => id !== playerId)
-          .map(([id, p]) => ({ id, name: p.name || id, score: p.score || 0 }))
-      ].sort((a, b) => b.score - a.score).slice(0, 3);
-
-      lbRowsEl.innerHTML = list
-        .map((p, idx) => `<div class="row"><span>${idx + 1}. ${p.name}</span><span>${p.score}</span></div>`)
-        .join("");
-    }
-
-    function applyPlayerVisuals() {
-      playerMat.color.set(playerColor);
-      player.remove(myTag);
-      myTag = makeNameSprite(nick, playerColor);
-      myTag.position.set(0, 1.45, 0);
-      player.add(myTag);
-    }
-
-    function connectRoom() {
-      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
-      if (myRef) { onDisconnect(myRef).cancel().catch(() => {}); }
-
-      for (const id of Object.keys(remotePlayers)) {
-        scene.remove(remotePlayers[id].mesh);
-        delete remotePlayers[id];
-      }
-      latestRoomData = {};
-
-      applyPlayerVisuals();
-      roomLabelEl.textContent = room;
-
-      if (!db) {
-        const app = initializeApp(FIREBASE_CONFIG);
-        db = getDatabase(app);
-      }
-
-      const roomRef = ref(db, `rooms/${room}/players`);
-      myRef = ref(db, `rooms/${room}/players/${playerId}`);
-      onDisconnect(myRef).remove();
-
-      statusBadge.textContent = "Firebase OK";
-      roomUnsub = onValue(roomRef, (snap) => {
-        const data = snap.val() || {};
-        latestRoomData = data;
-        onlineEl.textContent = Math.max(1, Object.keys(data).length);
-
-        for (const id of Object.keys(remotePlayers)) {
-          if (!data[id]) {
-            scene.remove(remotePlayers[id].mesh);
-            delete remotePlayers[id];
-          }
-        }
-        for (const [id, p] of Object.entries(data)) {
-          if (id === playerId) continue;
-          if (!remotePlayers[id]) {
-            const pColor = p.color || "#ffb703";
-            const mesh = new THREE.Mesh(
-              new THREE.BoxGeometry(1, 1.6, 1),
-              new THREE.MeshStandardMaterial({ color: pColor, emissive: 0x221100 })
-            );
-            const tag = makeNameSprite(p.name || id, pColor);
-            tag.position.set(0, 1.45, 0);
-            mesh.add(tag);
-            scene.add(mesh);
-            remotePlayers[id] = { mesh, name: p.name || id };
-          }
-          remotePlayers[id].mesh.position.lerp(
-            new THREE.Vector3(p.x || 0, p.y || 0.8, p.z || 0),
-            0.5
-          );
-        }
-        renderLeaderboard();
-      });
-
-      syncTimer = setInterval(() => {
-        set(myRef, {
-          name: nick,
-          color: playerColor,
-          x: Number(player.position.x.toFixed(2)),
-          y: Number(player.position.y.toFixed(2)),
-          z: Number(player.position.z.toFixed(2)),
-          score,
-          ts: Date.now()
-        }).catch(() => {
-          statusBadge.textContent = "Sync Error";
-        });
-      }, 120);
-    }
-
-    document.getElementById("join-btn").addEventListener("click", () => {
-      nick = (document.getElementById("nick-input").value || "Ali").trim().slice(0, 14);
-      room = (document.getElementById("room-input").value || "MAIN").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "MAIN";
-      playerColor = document.getElementById("color-select").value || "#00e5ff";
-      document.getElementById("lobby").style.display = "none";
-      connectRoom();
-    });
-
-    renderLeaderboard();
-
-    function animate() {
-      requestAnimationFrame(animate);
-
-      let ix = moveX, iz = moveZ;
-      if (keys["KeyA"] || keys["ArrowLeft"]) ix -= 1;
-      if (keys["KeyD"] || keys["ArrowRight"]) ix += 1;
-      if (keys["KeyW"] || keys["ArrowUp"]) iz -= 1;
-      if (keys["KeyS"] || keys["ArrowDown"]) iz += 1;
-
-      if (dashCooldown > 0) dashCooldown--;
-      let speed = 0.18;
-      if (dashTimer > 0) { speed = 0.42; dashTimer--; }
-
-      player.position.x = Math.max(-28, Math.min(28, player.position.x + ix * speed));
-      player.position.z = Math.max(-28, Math.min(28, player.position.z + iz * speed));
-
-      velY -= 0.014;
-      player.position.y += velY;
-      if (player.position.y <= 0.8) {
-        player.position.y = 0.8;
-        velY = 0;
-        onGround = true;
-      }
-
-      for (let i = targets.length - 1; i >= 0; i--) {
-        const t = targets[i];
-        t.rotation.y += 0.04;
-        if (player.position.distanceTo(t.position) < 1.3) {
-          scene.remove(t);
-          targets.splice(i, 1);
-          score++;
-          scoreEl.textContent = score;
-          renderLeaderboard();
-          spawnTarget();
-        }
-      }
-
-      const camTarget = camMode === "follow"
-        ? new THREE.Vector3(player.position.x, player.position.y + 6.5, player.position.z + 9.5)
-        : new THREE.Vector3(player.position.x, player.position.y + 18, player.position.z + 6);
-      camera.position.lerp(camTarget, 0.1);
-      camera.lookAt(player.position.x, player.position.y, player.position.z);
-
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
-    }
-  </script>
-</body>
-</html>
+    const key
