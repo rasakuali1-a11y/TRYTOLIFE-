@@ -1,166 +1,186 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Rasaku 3D Online</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#2d5a27" />
+  <meta name="theme-color" content="#132218" />
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    body, html {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #87ceeb; font-family: sans-serif; color: #fff;
-    }
-    #hud {
-      position: fixed; top: 8px; left: 8px; right: 8px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
-      z-index: 10; pointer-events: none;
-    }
-    .badge {
-      background: rgba(15, 23, 20, 0.72); border: 1px solid rgba(163, 230, 53, 0.7);
-      padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: bold;
-      backdrop-filter: blur(4px);
-    }
-    #tasks-panel {
-      position: fixed; top: 46px; left: 8px; width: 195px;
-      background: rgba(15, 23, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 12px; padding: 8px 10px; font-size: 11px; z-index: 10; pointer-events: none;
-    }
-    #tasks-panel .title { color: #fde047; font-weight: bold; margin-bottom: 4px; font-size: 11px; }
-    .task-item { display: flex; justify-content: space-between; margin: 3px 0; opacity: 0.95; }
-    .task-done { color: #4ade80; text-decoration: line-through; opacity: 0.8; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0c1318; color: #fff; font-family: system-ui, sans-serif; }
+    .screen { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: radial-gradient(circle at top, #1b3326, #090d10 75%); padding: 14px; }
+    .screen.active { display: flex; }
+    .panel { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: rgba(16, 24, 21, 0.96); border: 1px solid #84cc16; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .brand { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 8px; }
+    .brand h1 { margin: 0; font-size: 22px; letter-spacing: 1px; color: #a3e635; }
+    .tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(163,230,53,0.18); color: #d9f99d; border: 1px solid #84cc16; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    input, select, button { border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); padding: 10px; font-size: 13px; color: #fff; background: #0b110e; }
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: #84cc16; color: #091108; border: none; }
+    button.warn { background: #f59e0b; color: #111; border: none; }
+    .world-card { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); }
 
-    #right-panel {
-      position: fixed; top: 46px; right: 8px; display: flex; flex-direction: column; gap: 6px;
-      align-items: flex-end; z-index: 10; pointer-events: none;
-    }
-    #minimap {
-      width: 96px; height: 96px; border-radius: 12px;
-      background: rgba(15, 23, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.35);
-    }
-    #leaderboard {
-      width: 150px; background: rgba(15, 23, 20, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 10px; padding: 6px 8px; font-size: 11px;
-    }
-    #leaderboard .title { color: #7dd3fc; font-weight: bold; margin-bottom: 3px; }
-    #leaderboard .row { display: flex; justify-content: space-between; margin: 2px 0; }
+    #hud { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20; display: flex; flex-wrap: wrap; gap: 5px; pointer-events: none; }
+    .pill { background: rgba(10,16,14,0.78); border: 1px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700; }
+    #bars { position: fixed; top: 44px; right: 8px; z-index: 20; width: 175px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+    .bar-wrap { background: rgba(0,0,0,0.65); border-radius: 999px; height: 11px; overflow: hidden; border: 1px solid rgba(255,255,255,0.25); position: relative; }
+    .bar-fill { height: 100%; width: 100%; transition: width 0.2s; }
+    .bar-label { position: absolute; inset: 0; font-size: 9px; text-align: center; line-height: 11px; font-weight: 700; }
 
-    #top-controls {
-      position: fixed; bottom: 155px; left: 12px; display: flex; gap: 5px; z-index: 15;
-    }
-    .mini-btn {
-      background: rgba(15, 23, 20, 0.8); color: #fff; border: 1px solid rgba(255,255,255,0.4);
-      border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: bold;
-    }
-    #toast {
-      position: fixed; top: 46%; left: 50%; transform: translate(-50%, -50%);
-      background: rgba(15, 23, 20, 0.88); border: 1px solid #fde047; color: #fde047;
-      padding: 10px 16px; border-radius: 12px; font-weight: bold; font-size: 13px;
-      display: none; z-index: 30; pointer-events: none; text-align: center;
-    }
-    #joystick-zone {
-      position: fixed; bottom: 20px; left: 20px;
-      width: 116px; height: 116px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.14);
-      border: 2px solid rgba(255, 255, 255, 0.45);
-      z-index: 20; touch-action: none;
-    }
-    #joystick-knob {
-      position: absolute; top: 34px; left: 34px;
-      width: 48px; height: 48px; border-radius: 50%;
-      background: rgba(163, 230, 53, 0.85);
-      box-shadow: 0 0 10px rgba(0,0,0,0.35);
-    }
-    .action-btn {
-      position: fixed; border-radius: 50%; color: #fff; font-weight: bold; font-size: 12px;
-      z-index: 20; touch-action: none; backdrop-filter: blur(3px);
-    }
-    #jump-btn {
-      bottom: 28px; right: 20px; width: 78px; height: 78px;
-      border: 2px solid #7dd3fc; background: rgba(14, 165, 233, 0.42);
-    }
-    #dash-btn {
-      bottom: 114px; right: 30px; width: 60px; height: 60px;
-      border: 2px solid #fde047; background: rgba(234, 179, 8, 0.38);
-    }
-    #lobby {
-      position: fixed; inset: 0;
-      background: linear-gradient(180deg, rgba(16, 40, 24, 0.96), rgba(9, 18, 12, 0.98));
-      display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px;
-    }
-    .card {
-      width: 100%; max-width: 350px; background: rgba(20, 32, 24, 0.95);
-      border: 1px solid #a3e635; border-radius: 16px; padding: 20px;
-      display: flex; flex-direction: column; gap: 11px;
-    }
-    .card h2 { margin: 0; font-size: 20px; color: #a3e635; }
-    .card input, .card select {
-      width: 100%; padding: 11px; border-radius: 10px;
-      border: 1px solid #3f6212; background: #0f1a12; color: #fff; font-size: 14px;
-    }
-    .card button {
-      padding: 12px; border-radius: 10px; border: none;
-      background: #a3e635; color: #0b160d; font-weight: bold; font-size: 15px;
-    }
+    #side-info { position: fixed; top: 44px; left: 8px; z-index: 20; width: 185px; background: rgba(10,16,14,0.72); border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 7px 9px; font-size: 10.5px; pointer-events: none; }
+    #actions-bar { position: fixed; bottom: 142px; right: 12px; z-index: 25; display: flex; flex-wrap: wrap; gap: 4px; max-width: 250px; justify-content: flex-end; }
+    .act { padding: 6px 8px; font-size: 10.5px; background: rgba(12,20,17,0.88); }
+
+    #joy { position: fixed; bottom: 18px; left: 18px; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(163,230,53,0.55); z-index: 25; touch-action: none; }
+    #knob { position: relative; top: 32px; left: 32px; width: 46px; height: 46px; border-radius: 50%; background: rgba(163,230,53,0.9); }
+    #jumpBtn { position: fixed; bottom: 26px; right: 18px; width: 68px; height: 68px; border-radius: 50%; background: rgba(14,165,233,0.5); border: 2px solid #7dd3fc; z-index: 25; }
+    #atkBtn  { position: fixed; bottom: 26px; right: 94px; width: 58px; height: 58px; border-radius: 50%; background: rgba(239,68,68,0.5); border: 2px solid #fca5a5; z-index: 25; }
+
+    #chatBox { position: fixed; bottom: 14px; left: 142px; width: 205px; z-index: 25; display: flex; flex-direction: column; gap: 3px; }
+    #chatLog { max-height: 68px; overflow-y: auto; background: rgba(0,0,0,0.65); border-radius: 8px; padding: 4px 6px; font-size: 10px; }
+    #chatForm { display: flex; gap: 3px; }
+    #chatInput { flex: 1; min-width: 0; padding: 5px 6px; font-size: 10.5px; }
+
+    .modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.78); padding: 14px; }
+    .modal.open { display: flex; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 10px; background: rgba(255,255,255,0.06); font-size: 12px; }
+    #toast { position: fixed; top: 45%; left: 50%; transform: translate(-50%,-50%); z-index: 80; display: none; background: rgba(10,16,14,0.92); border: 1px solid #fde047; color: #fde047; padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 13px; text-align: center; }
   </style>
 </head>
 <body>
-  <div id="lobby">
-    <div class="card">
-      <h2>RASAKU 3D ONLINE</h2>
-      <input id="nick-input" type="text" maxlength="14" placeholder="Smitk (ex: Ali)" value="Ali" />
-      <input id="room-input" type="text" maxlength="12" placeholder="Room (ex: MAIN)" value="MAIN" />
-      <select id="color-select">
-        <option value="#2563eb">Jacket Blue</option>
-        <option value="#dc2626">Jacket Red</option>
-        <option value="#d97706">Jacket Gold</option>
-        <option value="#16a34a">Jacket Green</option>
-      </select>
-      <button id="join-btn">DKHUL L-GHABA</button>
+  <!-- Main Menu (Minecraft-style World Selector) -->
+  <div id="menuScreen" class="screen active">
+    <div class="panel">
+      <div class="brand">
+        <h1>RASAKU 3D</h1>
+        <span class="tag">BY RASAKU • MAX LVL 999</span>
+      </div>
+      <div class="grid2">
+        <input id="nickInp" placeholder="الاسم / Nickname" value="Ali" />
+        <input id="endpointInp" placeholder="IP:PORT (مثال: 127.0.0.1:25565)" value="rasaku.online:25565" />
+      </div>
+      <div class="grid2">
+        <input id="roomInp" placeholder="Room Code" value="MAIN" />
+        <select id="langSel">
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="world-card">
+        <div><b>World 1: Forest &amp; USA City</b><br><small id="w1Meta">Online • Room MAIN</small></div>
+        <button class="primary" id="playBtn">Play</button>
+      </div>
+      <div class="grid2">
+        <button id="openMenuSettings">Settings</button>
+        <button id="resetSaveBtn">Reset Local Save</button>
+      </div>
     </div>
   </div>
 
+  <!-- HUD -->
   <div id="hud">
-    <div class="badge" id="status-badge">Connecting...</div>
-    <div class="badge">Room: <span id="room-label">MAIN</span></div>
-    <div class="badge">Online: <span id="online-count">1</span></div>
-    <div class="badge">Score: <span id="score">0</span></div>
+    <div class="pill" id="zonePill">Village</div>
+    <div class="pill" id="timePill">Day 1 • 08:00</div>
+    <div class="pill" id="lvlPill">LVL 1</div>
+    <div class="pill" id="coinsPill">Coins: 500</div>
+    <div class="pill" id="resPill">Wood: 10 | Stone: 5 | Relic: 2</div>
+    <div class="pill" id="onlinePill">Online: 1</div>
   </div>
 
-  <div id="tasks-panel">
-    <div class="title">TASKS</div>
-    <div class="task-item" id="t-relic"><span>Relics</span><span id="t-relic-val">0/5</span></div>
-    <div class="task-item" id="t-npc"><span>Visit Merchant</span><span id="t-npc-val">0/1</span></div>
-    <div class="task-item" id="t-deer"><span>Spot a Deer</span><span id="t-deer-val">0/1</span></div>
+  <div id="bars">
+    <div class="bar-wrap"><div class="bar-fill" id="hpBar" style="background:#ef4444"></div><div class="bar-label" id="hpTxt">HP 100</div></div>
+    <div class="bar-wrap"><div class="bar-fill" id="arBar" style="background:#38bdf8"></div><div class="bar-label" id="arTxt">ARM 50</div></div>
+    <div class="bar-wrap"><div class="bar-fill" id="thBar" style="background:#f59e0b"></div><div class="bar-label" id="thTxt">THIRST 100</div></div>
+    <div class="bar-wrap" id="o2Wrap" style="display:none"><div class="bar-fill" id="o2Bar" style="background:#22d3ee"></div><div class="bar-label" id="o2Txt">O2 100</div></div>
   </div>
 
-  <div id="right-panel">
-    <canvas id="minimap" width="96" height="96"></canvas>
-    <div id="leaderboard">
-      <div class="title">TOP PLAYERS</div>
-      <div id="lb-rows"></div>
+  <div id="side-info">
+    <div id="jobTxt">Job: Unemployed</div>
+    <div id="npcStaffTxt">Staff NPCs: 0</div>
+    <div id="spouseTxt">Marriage: Single</div>
+    <div id="cityReqTxt">City Gate: 2500c / 30W / 15S / 10R</div>
+  </div>
+
+  <div id="actions-bar">
+    <button class="act" data-modal="shopModal">Shop</button>
+    <button class="act" data-modal="jobsModal">Jobs</button>
+    <button class="act" data-modal="socialModal">Marriage</button>
+    <button class="act" data-modal="styleModal">Barber/Clothes</button>
+    <button class="act" data-modal="settingsModal">Settings</button>
+    <button class="act warn" id="goCityBtn">Go City</button>
+    <button class="act" id="fishBtn">Fish</button>
+    <button class="act" id="drinkBtn">Drink</button>
+  </div>
+
+  <div id="joy"><div id="knob"></div></div>
+  <div id="chatBox">
+    <div id="chatLog"></div>
+    <form id="chatForm"><input id="chatInput" placeholder="Chat..." /><button class="primary" type="submit">Send</button></form>
+  </div>
+  <button id="atkBtn">HIT</button>
+  <button id="jumpBtn">JUMP</button>
+  <div id="toast"></div>
+
+  <!-- Modals -->
+  <div id="shopModal" class="modal">
+    <div class="panel">
+      <div class="brand"><h2 id="shopTitle">Shop</h2><button data-close="shopModal">X</button></div>
+      <div class="row"><span>Arrows x10 (Village)</span><button onclick="buy('arrows',15)">15</button></div>
+      <div class="row"><span>Wooden Cart + Horse</span><button onclick="buy('cart',320)">320</button></div>
+      <div class="row"><span>Wooden Boat</span><button onclick="buy('boat',260)">260</button></div>
+      <div class="row"><span>NPC Worker (Business)</span><button onclick="buy('npcWorker',450)">450</button></div>
+      <div class="row"><span>USA Sedan (City Only)</span><button onclick="buy('car_sedan',2200)">2200</button></div>
+      <div class="row"><span>USA Sports Car (City Only)</span><button onclick="buy('car_sport',6800)">6800</button></div>
+      <div class="row"><span>City Pistol (City Only)</span><button onclick="buy('gun_pistol',1400)">1400</button></div>
+      <div class="row"><span>City Rifle (City Only)</span><button onclick="buy('gun_rifle',4800)">4800</button></div>
     </div>
   </div>
 
-  <div id="top-controls">
-    <button class="mini-btn" id="cam-btn">CAM</button>
-    <button class="mini-btn" id="reset-btn">RESET</button>
-    <button class="mini-btn" id="lobby-btn">ROOM</button>
+  <div id="jobsModal" class="modal">
+    <div class="panel">
+      <div class="brand"><h2>Jobs &amp; Salaries</h2><button data-close="jobsModal">X</button></div>
+      <div class="row"><span>Cook (Village - 18/min)</span><button onclick="setJob('Cook',18,false)">Work</button></div>
+      <div class="row"><span>Carpenter (Village - 20/min)</span><button onclick="setJob('Carpenter',20,false)">Work</button></div>
+      <div class="row"><span>Builder (Village - 22/min)</span><button onclick="setJob('Builder',22,false)">Work</button></div>
+      <div class="row"><span>Cleaner (Village - 15/min)</span><button onclick="setJob('Cleaner',15,false)">Work</button></div>
+      <div class="row"><span>Police (Village/City - 28/min)</span><button onclick="setJob('Police',28,false)">Work</button></div>
+      <div class="row"><span>Corp Executive (City - 55/min)</span><button onclick="setJob('Corp Executive',55,true)">Work</button></div>
+    </div>
   </div>
 
-  <div id="toast"></div>
-  <div id="joystick-zone"><div id="joystick-knob"></div></div>
-  <button class="action-btn" id="dash-btn">DASH</button>
-  <button class="action-btn" id="jump-btn">JUMP</button>
+  <div id="socialModal" class="modal">
+    <div class="panel">
+      <div class="brand"><h2>Online Marriage</h2><button data-close="socialModal">X</button></div>
+      <input id="partnerInp" placeholder="Partner Nickname" />
+      <button class="primary" id="marryBtn">Send Marriage Proposal</button>
+    </div>
+  </div>
+
+  <div id="styleModal" class="modal">
+    <div class="panel">
+      <div class="brand"><h2>Barber &amp; Clothes</h2><button data-close="styleModal">X</button></div>
+      <div class="row"><span>Hair Color</span><input type="color" id="hairColor" value="#2b1b12" /></div>
+      <div class="row"><span>Outfit Color</span><input type="color" id="outfitColor" value="#2563eb" /></div>
+      <button class="primary" id="applyStyleBtn">Save Appearance (50 Coins)</button>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal">
+    <div class="panel">
+      <div class="brand"><h2>Settings</h2><button data-close="settingsModal">X</button></div>
+      <div class="row"><span>Language</span><select id="setLang"><option value="ar">العربية</option><option value="en">English</option></select></div>
+      <div class="row"><span>Sensitivity</span><input type="range" id="sensRange" min="0.4" max="2.2" step="0.1" value="1" /></div>
+      <div class="row"><span>Audio</span><button id="muteToggle">Mute/Unmute</button></div>
+      <button class="primary" data-close="settingsModal">Done</button>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getDatabase, ref, set, onValue, onDisconnect
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, push, onValue, onDisconnect, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyC5hxTS9FD2d4Z0V2S4HOtsRuUw5YutoM0",
@@ -173,313 +193,133 @@
       measurementId: "G-S41GRC959X"
     };
 
-    let db = null, myRef = null, roomUnsub = null, syncTimer = null;
-    let nick = "Ali", room = "MAIN", playerColor = "#2563eb";
-    const playerId = "p_" + Math.random().toString(36).slice(2, 8);
-    const remotePlayers = {};
-    let latestRoomData = {};
+    const i18n = {
+      ar: { play: "دخول العالم", settings: "الإعدادات", job: "العمل", staff: "موظفو NPC", spouse: "الزواج", single: "أعزب", city: "المدينة الأمريكية", village: "القرية والغابة" },
+      en: { play: "Play", settings: "Settings", job: "Job", staff: "NPC Staff", spouse: "Marriage", single: "Single", city: "USA City", village: "Forest Village" }
+    };
 
-    // Scene & Lighting (Realistic Daylight)
+    const saveKey = "rasaku_3d_save_v1";
+    const defaultGame = {
+      level: 1, xp: 0, coins: 500, wood: 10, stone: 5, relics: 2,
+      hp: 100, armor: 50, thirst: 100, o2: 100,
+      day: 1, gameHour: 8, thirstGraceDays: 2,
+      inCity: false, job: null, jobSalary: 0, npcStaff: 0, spouse: null,
+      owned: { cart: false, boat: false, car_sedan: false, car_sport: false, gun_pistol: false, gun_rifle: false },
+      arrows: 10, hair: "#2b1b12", outfit: "#2563eb", sens: 1, lang: "ar"
+    };
+    let G = { ...defaultGame, ...(JSON.parse(localStorage.getItem(saveKey) || "{}")) };
+    const persist = () => localStorage.setItem(saveKey, JSON.stringify(G));
+
+    const toastEl = document.getElementById("toast");
+    const toast = (m) => { toastEl.textContent = m; toastEl.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.style.display = "none", 2200); };
+
+    // Audio
+    let audioCtx = null, muted = false;
+    function beep(freq, dur = 0.12, type = "sine", vol = 0.05) {
+      if (muted) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+    }
+
+    // Three.js World
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87ceeb);
-    scene.fog = new THREE.Fog(0xbfdcf0, 26, 85);
-
-    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 140);
+    scene.background = new THREE.Color(0x7cc6fe);
+    const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 300);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xdff4ff, 0x3b6e22, 0.9));
-    const sun = new THREE.DirectionalLight(0xfff4d6, 1.35);
-    sun.position.set(28, 42, 22);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    scene.add(sun);
+    const hemi = new THREE.HemisphereLight(0xdff5ff, 0x386641, 0.95); scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff3d1, 1.3); sun.position.set(40, 60, 30); scene.add(sun);
 
-    // Grass Terrain & Dirt Path
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(110, 110),
-      new THREE.MeshStandardMaterial({ color: 0x4b7f32, roughness: 0.95 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), new THREE.MeshStandardMaterial({ color: 0x3f7d36 }));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
-    const path = new THREE.Mesh(
-      new THREE.PlaneGeometry(6, 70),
-      new THREE.MeshStandardMaterial({ color: 0x8d6e4c, roughness: 1 })
-    );
-    path.rotation.x = -Math.PI / 2;
-    path.position.y = 0.02;
-    path.receiveShadow = true;
-    scene.add(path);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(360, 90), new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.85 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.35, 110); scene.add(sea);
 
-    // Name Tag Sprite
-    function makeNameSprite(text, color = "#ffffff") {
-      const canvas = document.createElement("canvas");
-      canvas.width = 256; canvas.height = 64;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "rgba(0,0,0,0.6)";
-      ctx.fillRect(10, 8, 236, 46);
-      ctx.font = "bold 26px sans-serif";
-      ctx.fillStyle = color;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(text, 128, 32);
-      const tex = new THREE.CanvasTexture(canvas);
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-      sprite.scale.set(2.3, 0.58, 1);
-      return sprite;
+    // USA-inspired City district (far north)
+    const cityGroup = new THREE.Group(); cityGroup.position.set(0, 0, -110);
+    for (let i = -3; i <= 3; i++) {
+      if (i === 0) continue;
+      const h = 16 + Math.abs(i) * 6;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(14, h, 14), new THREE.MeshStandardMaterial({ color: i > 0 ? 0x64748b : 0x475569 }));
+      b.position.set(i * 22, h / 2, -14); cityGroup.add(b);
+    }
+    scene.add(cityGroup);
+
+    // Working NPCs
+    const npcs = [];
+    for (let i = 0; i < 5; i++) {
+      const n = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.6), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+      n.position.set(-18 + i * 9, 0.9, -10);
+      n.userData = { baseX: n.position.x, phase: i * 1.4 };
+      scene.add(n); npcs.push(n);
     }
 
-    // Character Builder (Human-like)
-    function createCharacter(shirtColor = "#2563eb", hasPack = true) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(0.7, 0.9, 0.42),
-        new THREE.MeshStandardMaterial({ color: shirtColor })
-      );
-      body.position.y = 1.15; body.castShadow = true;
-      g.add(body);
+    // Player
+    const player = new THREE.Group();
+    const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.3, 0.5), new THREE.MeshStandardMaterial({ color: G.outfit }));
+    bodyMesh.position.y = 1.1;
+    const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshStandardMaterial({ color: G.hair }));
+    headMesh.position.y = 2.05;
+    player.add(bodyMesh, headMesh); scene.add(player);
 
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.28, 12, 12),
-        new THREE.MeshStandardMaterial({ color: 0xf1c27d })
-      );
-      head.position.y = 1.85; head.castShadow = true;
-      g.add(head);
-
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
-      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.72, 0.28), legMat);
-      legL.position.set(-0.18, 0.36, 0); legL.castShadow = true;
-      const legR = legL.clone();
-      legR.position.x = 0.18;
-      g.add(legL, legR);
-
-      if (hasPack) {
-        const pack = new THREE.Mesh(
-          new THREE.BoxGeometry(0.48, 0.58, 0.25),
-          new THREE.MeshStandardMaterial({ color: 0x78350f })
-        );
-        pack.position.set(0, 1.18, -0.32); pack.castShadow = true;
-        g.add(pack);
-      }
-      g.userData.legL = legL;
-      g.userData.legR = legR;
-      return g;
-    }
-
-    // Trees & Rocks & Ruins
-    function addTree(x, z, pine = false) {
-      const t = new THREE.Group();
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.25, 0.36, 2.4, 7),
-        new THREE.MeshStandardMaterial({ color: 0x5c3a21 })
-      );
-      trunk.position.y = 1.2; trunk.castShadow = true;
-      t.add(trunk);
-
-      if (pine) {
-        const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 7), new THREE.MeshStandardMaterial({ color: 0x1e5631 }));
-        c1.position.y = 3.2; c1.castShadow = true;
-        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.6, 7), new THREE.MeshStandardMaterial({ color: 0x2d6a4f }));
-        c2.position.y = 4.6; c2.castShadow = true;
-        t.add(c1, c2);
-      } else {
-        const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65), new THREE.MeshStandardMaterial({ color: 0x3b8c3b }));
-        leaves.position.y = 3.2; leaves.castShadow = true;
-        t.add(leaves);
-      }
-      t.position.set(x, 0, z);
-      scene.add(t);
-    }
-
-    const treeCoords = [
-      [-12,-10,true],[-18,-18,false],[-22,5,true],[-14,14,false],[12,-14,true],[19,-8,false],
-      [21,10,true],[15,18,false],[-8,-24,false],[8,-26,true],[-26,-6,true],[26,-20,false],
-      [-28,18,false],[28,22,true],[-6,24,true],[10,25,false],[-19,24,false],[24,2,true]
-    ];
-    treeCoords.forEach(([x,z,p]) => addTree(x, z, p));
-
-    // Stone Ruins
-    const ruinMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
-    [[10, 4, 4, 2.2, 0.8], [12.5, 4, 0.8, 3.1, 4.5], [10, 8, 3.6, 1.5, 0.8]].forEach(([x,z,w,h,d]) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ruinMat);
-      b.position.set(x, h / 2, z); b.castShadow = true; b.receiveShadow = true;
-      scene.add(b);
-    });
-
-    // Rocks & Flowers
-    for (let i = 0; i < 14; i++) {
-      const r = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.45 + Math.random() * 0.5),
-        new THREE.MeshStandardMaterial({ color: 0x78716c })
-      );
-      r.position.set((Math.random() - 0.5) * 48, 0.25, (Math.random() - 0.5) * 48);
-      r.castShadow = true;
-      scene.add(r);
-    }
-    const flowerColors = [0xfef08a, 0xf9a8d4, 0xffffff];
-    for (let i = 0; i < 24; i++) {
-      const f = new THREE.Mesh(
-        new THREE.SphereGeometry(0.14, 6, 6),
-        new THREE.MeshStandardMaterial({ color: flowerColors[i % 3] })
-      );
-      f.position.set((Math.random() - 0.5) * 44, 0.14, (Math.random() - 0.5) * 44);
-      scene.add(f);
-    }
-
-    // NPCs
-    const npcMerchant = createCharacter("#d97706", true);
-    npcMerchant.position.set(8, 0, 2);
-    const mTag = makeNameSprite("MERCHANT", "#fde047");
-    mTag.position.y = 2.4; npcMerchant.add(mTag);
-    scene.add(npcMerchant);
-
-    const npcGuard = createCharacter("#374151", false);
-    npcGuard.position.set(-7, 0, -6);
-    const gTag = makeNameSprite("GUARD", "#e2e8f0");
-    gTag.position.y = 2.4; npcGuard.add(gTag);
-    scene.add(npcGuard);
-
-    // Wildlife: Deer
-    function createDeer(x, z) {
-      const d = new THREE.Group();
-      const fur = new THREE.MeshStandardMaterial({ color: 0x8b5a2b });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 1.35), fur);
-      body.position.y = 0.85; body.castShadow = true;
-      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.65, 0.28), fur);
-      neck.position.set(0, 1.25, 0.55); neck.castShadow = true;
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.5), fur);
-      head.position.set(0, 1.55, 0.72); head.castShadow = true;
-      d.add(body, neck, head);
-      d.position.set(x, 0, z);
-      d.userData = { angle: Math.random() * Math.PI * 2, timer: 0 };
-      scene.add(d);
-      return d;
-    }
-    const deers = [createDeer(-10, 6), createDeer(-13, 9), createDeer(14, -12)];
-
-    // Wildlife: Birds
-    const birds = [];
-    for (let i = 0; i < 6; i++) {
-      const b = new THREE.Mesh(
-        new THREE.ConeGeometry(0.22, 0.7, 3),
-        new THREE.MeshStandardMaterial({ color: 0x1f2937 })
-      );
-      b.rotation.x = Math.PI / 2;
-      b.position.set((Math.random() - 0.5) * 30, 9 + Math.random() * 6, (Math.random() - 0.5) * 30);
-      b.userData = { r: 8 + Math.random() * 14, a: Math.random() * 6.28, s: 0.008 + Math.random() * 0.008 };
-      scene.add(b);
-      birds.push(b);
-    }
-
-    // Relics (Collectibles for Task 1)
-    const relics = [];
-    function spawnRelic() {
-      const m = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.45),
-        new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0x713f12 })
-      );
-      m.position.set((Math.random() - 0.5) * 34, 1.0, (Math.random() - 0.5) * 34);
-      m.castShadow = true;
-      scene.add(m);
-      relics.push(m);
-    }
-    for (let i = 0; i < 6; i++) spawnRelic();
-
-    // Local Player
-    const player = createCharacter(playerColor, true);
-    player.position.set(0, 0, 8);
-    let myTag = makeNameSprite(nick, "#7dd3fc");
-    myTag.position.y = 2.45;
-    player.add(myTag);
-    scene.add(player);
-
-    // State & Tasks
-    let moveX = 0, moveZ = 0, velY = 0, onGround = true, score = 0;
-    let dashTimer = 0, dashCooldown = 0, camMode = "follow", walkCycle = 0;
-    const tasks = { relics: 0, merchant: false, deer: false, bonusGiven: false };
-
-    const scoreEl = document.getElementById("score");
-    const onlineEl = document.getElementById("online-count");
-    const roomLabelEl = document.getElementById("room-label");
-    const statusBadge = document.getElementById("status-badge");
-    const lbRowsEl = document.getElementById("lb-rows");
-    const toastEl = document.getElementById("toast");
-    const miniCtx = document.getElementById("minimap").getContext("2d");
-
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.style.display = "block";
-      setTimeout(() => { toastEl.style.display = "none"; }, 2200);
-    }
-
-    function updateTasksUI() {
-      document.getElementById("t-relic-val").textContent = `${Math.min(5, tasks.relics)}/5`;
-      document.getElementById("t-npc-val").textContent = tasks.merchant ? "1/1" : "0/1";
-      document.getElementById("t-deer-val").textContent = tasks.deer ? "1/1" : "0/1";
-      document.getElementById("t-relic").classList.toggle("task-done", tasks.relics >= 5);
-      document.getElementById("t-npc").classList.toggle("task-done", tasks.merchant);
-      document.getElementById("t-deer").classList.toggle("task-done", tasks.deer);
-
-      if (tasks.relics >= 5 && tasks.merchant && tasks.deer && !tasks.bonusGiven) {
-        tasks.bonusGiven = true;
-        score += 120;
-        scoreEl.textContent = score;
-        showToast("ALL TASKS COMPLETE! +120 BONUS");
-      }
-    }
-
-    // Touch Joystick & Buttons
-    const zone = document.getElementById("joystick-zone");
-    const knob = document.getElementById("joystick-knob");
-    let touchId = null, startX = 0, startY = 0;
-
-    zone.addEventListener("touchstart", (e) => {
-      const t = e.changedTouches[0];
-      touchId = t.identifier;
-      const rect = zone.getBoundingClientRect();
-      startX = rect.left + rect.width / 2;
-      startY = rect.top + rect.height / 2;
-    });
-    zone.addEventListener("touchmove", (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === touchId) {
-          let dx = t.clientX - startX, dy = t.clientY - startY;
-          const dist = Math.hypot(dx, dy), max = 38;
-          if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
-          knob.style.transform = `translate(${dx}px, ${dy}px)`;
-          moveX = dx / max; moveZ = dy / max;
-        }
+    // Controls
+    let mx = 0, mz = 0, vy = 0, onGround = true;
+    const joy = document.getElementById("joy"), knob = document.getElementById("knob");
+    let activeTouch = null, cx = 0, cy = 0;
+    joy.addEventListener("touchstart", (e) => { const t = e.changedTouches[0]; activeTouch = t.identifier; const r = joy.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; });
+    joy.addEventListener("touchmove", (e) => {
+      for (const t of e.changedTouches) if (t.identifier === activeTouch) {
+        let dx = (t.clientX - cx) * G.sens, dy = (t.clientY - cy) * G.sens;
+        const d = Math.hypot(dx, dy), max = 38;
+        if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+        knob.style.transform = `translate(${dx}px,${dy}px)`; mx = dx / max; mz = dy / max;
       }
     });
-    const resetJoy = () => { touchId = null; moveX = 0; moveZ = 0; knob.style.transform = "translate(0px,0px)"; };
-    zone.addEventListener("touchend", resetJoy);
-    zone.addEventListener("touchcancel", resetJoy);
+    const resetJoy = () => { activeTouch = null; mx = mz = 0; knob.style.transform = "translate(0,0)"; };
+    joy.addEventListener("touchend", resetJoy); joy.addEventListener("touchcancel", resetJoy);
 
-    function jump() { if (onGround) { velY = 0.25; onGround = false; } }
-    function dash() { if (dashCooldown <= 0) { dashTimer = 10; dashCooldown = 45; } }
-    document.getElementById("jump-btn").addEventListener("touchstart", (e) => { e.preventDefault(); jump(); });
-    document.getElementById("jump-btn").addEventListener("click", jump);
-    document.getElementById("dash-btn").addEventListener("touchstart", (e) => { e.preventDefault(); dash(); });
-    document.getElementById("dash-btn").addEventListener("click", dash);
+    document.getElementById("jumpBtn").onclick = () => { if (onGround) { vy = 0.26; onGround = false; beep(320, 0.12); } };
+    document.getElementById("atkBtn").onclick = () => { beep(520, 0.08, "sawtooth"); G.xp += 5; checkLevelUp(); syncHUD(); };
 
-    document.getElementById("cam-btn").addEventListener("click", () => {
-      camMode = camMode === "follow" ? "high" : "follow";
-    });
-    document.getElementById("reset-btn").addEventListener("click", () => {
-      score = 0; scoreEl.textContent = "0";
-      tasks.relics = 0; tasks.merchant = false; tasks.deer = false; tasks.bonusGiven = false;
-      player.position.set(0, 0, 8);
-      updateTasksUI();
-      renderLeaderboard();
-    });
-    document.getElementById("lobby-btn").addEventListener("click", () => {
-      document.getElementById("lobby").style.display = "flex";
-    });
+    function checkLevelUp() {
+      const need = 100 + G.level * 15;
+      while (G.xp >= need && G.level < 999) { G.xp -= need; G.level++; beep(880, 0.18); }
+    }
 
-    const key
+    // Shop, Jobs, Marriage, City
+    window.buy = (item, cost) => {
+      if ((item.startsWith("car_") || item.startsWith("gun_")) && !G.inCity) return toast("متاح في المدينة فقط");
+      if (G.coins < cost) return toast("Coins غير كافية");
+      G.coins -= cost; beep(920, 0.12);
+      if (item === "arrows") G.arrows += 10;
+      else if (item === "npcWorker") G.npcStaff++;
+      else G.owned[item] = true;
+      persist(); syncHUD(); toast("تم الشراء");
+    };
+    window.setJob = (job, salary, cityOnly) => {
+      if (cityOnly && !G.inCity) return toast("هذا العمل في المدينة فقط");
+      G.job = job; G.jobSalary = salary; persist(); syncHUD(); toast("تم تعيين العمل");
+    };
+    document.getElementById("goCityBtn").onclick = () => {
+      if (G.inCity) { G.inCity = false; player.position.set(0, 0, 0); persist(); return syncHUD(); }
+      if (G.coins < 2500 || G.wood < 30 || G.stone < 15 || G.relics < 10) return toast("اجمع 2500 Coins + 30 Wood + 15 Stone + 10 Relics");
+      G.inCity = true; player.position.set(0, 0, -96); persist(); syncHUD(); toast("مرحباً في المدينة الأمريكية");
+    };
+    document.getElementById("fishBtn").onclick = () => {
+      if (player.position.z < 62) return toast("اذهب للبحر للصيد");
+      G.coins += 20; G.xp += 12; checkLevelUp(); beep(410, 0.15); persist(); syncHUD();
+    };
+    document.getElementById("drinkBtn").onclick = () => { G.thirst = 100; G.coins = Math.max(0, G.coins - 5); persist(); syncHUD(); };
+    document.getElementById("marryBtn").onclick = () => {
+      const p = document.getElementById("partnerInp").value.trim();
+      if (!p) return; G.spouse = p; persist(); syncHUD(); toast("تم إرسال/تأكيد الزواج");
+    };
+    document.getElementById("applyStyleBtn").onclick = () => {
+      if (G.coins < 50) return toast("تحتاج 50 Coins");
+      G.coins -= 50; G.hair = document.getElementById("hairColor").value; G.outfit =
